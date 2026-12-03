@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Quill\Helpers;
 
 class QueryHelper
@@ -10,30 +12,40 @@ class QueryHelper
 
         // Handle 'fields' key if it exists
         if (isset($queryResults['fields'])) {
-            $result['fields'] = array_values(array_filter($queryResults['fields'], function ($field) use ($fieldsToRemove) {
-                return !in_array($field['name'], $fieldsToRemove);
-            }));
+            $result['fields'] = array_values(array_filter($queryResults['fields'], fn(array $field): bool => !in_array($field['name'], $fieldsToRemove)));
         }
 
         // Handle 'rows' key if it exists
         if (isset($queryResults['rows'])) {
-            $result['rows'] = array_map(function ($row) use ($fieldsToRemove) {
+            $firstRow = reset($queryResults['rows']);
+            $removesColumn = isset($queryResults['fields']) && count($result['fields']) < count($queryResults['fields']);
+            if (!$removesColumn && is_array($firstRow)) {
+                foreach ($fieldsToRemove as $field) {
+                    // quill-server can send null when a client has no customer field
+                    if ($field !== null && array_key_exists($field, $firstRow)) {
+                        $removesColumn = true;
+                        break;
+                    }
+                }
+            }
+            $result['rows'] = $removesColumn ? array_map(function (array $row) use ($fieldsToRemove): array {
                 foreach ($fieldsToRemove as $field) {
                     unset($row[$field]);
                 }
                 return $row;
-            }, $queryResults['rows']);
+            }, $queryResults['rows']) : $queryResults['rows'];
         }
 
         return $result;
     }
 
-    public static function mapQueries(array $queries, $targetConnection): array
+    public static function mapQueries(array $queries, $targetConnection, bool $overwriteCache = false): array
     {
         $mappedArray = [];
-        for ($i = 0; $i < count($queries); $i++) {
-            $queryResult = $targetConnection->query($queries[$i]);
-            array_push($mappedArray, $queryResult['rows']);
+        $counter = count($queries);
+        for ($i = 0; $i < $counter; $i++) {
+            $queryResult = $targetConnection->query($queries[$i], $overwriteCache);
+            $mappedArray[] = $queryResult['rows'];
         }
         return $mappedArray;
     }

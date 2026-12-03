@@ -1,21 +1,52 @@
 {
   "name": "quill/quill-php",
-  "version": "0.2.2",
+  "version": "0.4.0",
   "description": "Quill PHP SDK",
+  "license": "MIT",
   "require": {
-    "php": ">=8.0",
+    "php": ">=8.5",
+    "ext-curl": "*",
+    "ext-json": "*",
     "ext-pdo": "*",
-    "ext-pdo_pgsql": "*",
-    "symfony/http-foundation": "^7.1",
-    "symfony/routing": "^7.1",
-    "symfony/event-dispatcher": "^7.1",
-    "symfony/http-kernel": "^7.1",
+    "predis/predis": "^2.0"
+  },
+  "require-dev": {
+    "google/cloud-bigquery": "^1.39",
+    "phpunit/phpunit": "^12.0",
+    "phpstan/phpstan": "^2.0",
+    "rector/rector": "^2.0",
+    "laravel/pint": "^1.0",
     "vlucas/phpdotenv": "^5.6"
+  },
+  "suggest": {
+    "ext-pdo_pgsql": "Required for PostgreSQL and Redshift",
+    "ext-mysqli": "Required for MySQL",
+    "ext-pdo_sqlsrv": "Required for SQL Server (or ext-odbc with the Microsoft ODBC driver)",
+    "google/cloud-bigquery": "Required for BigQuery (^1.39)"
   },
   "autoload": {
     "psr-4": {
       "Quill\\": "src/"
     }
   },
-  "license": "MIT"
+  "autoload-dev": {
+    "psr-4": {
+      "Quill\\Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit",
+    "lint": "pint --test",
+    "fix": "pint",
+    "analyse": "phpstan analyse --memory-limit=1G",
+    "rector": "rector process --dry-run",
+    "check": [
+      "@lint",
+      "@analyse",
+      "@test"
+    ]
+  },
+  "config": {
+    "sort-packages": true
+  }
 }

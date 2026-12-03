@@ -1,9 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Quill;
+
+use Quill\Models\Filter;
+use Quill\Models\FilterType;
+use Quill\Models\StringOperator;
+
 // Include the Quill class
-require_once '../src/Quill.php';
-require_once '../src/Models/Filters.php';
 require '../vendor/autoload.php';
 
 $dotenv = \Dotenv\Dotenv::createImmutable(dirname(__DIR__));
@@ -26,9 +31,9 @@ $endpoint = $parsedUrl['path']; // Extracts the path part of the URI
 $queryParams = isset($parsedUrl['query']) ? $parsedUrl['query'] : ''; // Extracts the query string part
 
 // Set up CORS headers
-header("Access-Control-Allow-Origin: *"); // Allow requests from any origin, replace * with specific domain if needed
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS"); // Allow specific HTTP methods
-header("Access-Control-Allow-Headers: Content-Type, Authorization"); // Allow specific headers
+header('Access-Control-Allow-Origin: *'); // Allow requests from any origin, replace * with specific domain if needed
+header('Access-Control-Allow-Methods: GET, POST, OPTIONS'); // Allow specific HTTP methods
+header('Access-Control-Allow-Headers: Content-Type, Authorization'); // Allow specific headers
 
 // Handle OPTIONS requests
 if ($requestMethod === 'OPTIONS') {
@@ -39,20 +44,20 @@ if ($requestMethod === 'OPTIONS') {
 
 if ($requestMethod == 'GET' && $endpoint == '/') {
     echo 'Hello, World!';
-} else if ($requestMethod === 'POST' && $endpoint === '/quill') {
+} elseif ($requestMethod === 'POST' && $endpoint === '/quill') {
     // Get the POST data
     $input = file_get_contents('php://input');
     $data = json_decode($input, true);
-    
-    $orgId = !isset($data['metadata']['orgId']) || $data['metadata']['orgId'] === '*' 
-        ? Quill::ALL_TENANTS 
+
+    $orgId = !isset($data['metadata']['orgId']) || $data['metadata']['orgId'] === '*'
+        ? Quill::ALL_TENANTS
         : $data['metadata']['orgId'];
 
     // Validate data
     if (isset($data['metadata'])) {
         $params = [
             'metadata' => $data['metadata'],
-            'tenants' => isset($data['metadata']['tenants']) ? $data['metadata']['tenants'] : [$orgId]
+            'tenants' => isset($data['metadata']['tenants']) ? $data['metadata']['tenants'] : [$orgId],
         ];
 
         // Call the query method
@@ -68,14 +73,14 @@ if ($requestMethod == 'GET' && $endpoint == '/') {
         echo json_encode(['error' => 'Invalid request payload.'], JSON_PRETTY_PRINT);
         exit;
     }
-} else if ($requestMethod === 'POST' && $endpoint === '/quill-filtered') {
+} elseif ($requestMethod === 'POST' && $endpoint === '/quill-filtered') {
     // Get the POST data
     $input = file_get_contents('php://input');
     $data = json_decode($input, true);
-    
+
     // Update tenant handling to match Node.js implementation
-    $orgId = !isset($data['metadata']['orgId']) || $data['metadata']['orgId'] === '*' 
-        ? Quill::ALL_TENANTS 
+    $orgId = !isset($data['metadata']['orgId']) || $data['metadata']['orgId'] === '*'
+        ? Quill::ALL_TENANTS
         : $data['metadata']['orgId'];
 
     error_log(var_export($data['metadata'], true));
@@ -85,8 +90,8 @@ if ($requestMethod == 'GET' && $endpoint == '/') {
             'metadata' => $data['metadata'],
             'tenants' => isset($data['metadata']['tenants']) ? $data['metadata']['tenants'] : [$orgId],
             'filters' => [
-                new Filter(FilterType::STRING_FILTER, StringOperator::IS_EXACTLY, 'Chevron', 'merchant', 'transactions')
-            ]
+                new Filter(FilterType::StringFilter, StringOperator::IsExactly, 'Chevron', 'merchant', 'transactions'),
+            ],
         ];
         // Call the query method
         $response = $quill->query($params);

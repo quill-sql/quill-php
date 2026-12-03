@@ -1,13 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Quill\Helpers;
+
+use Quill\Exception\ConfigurationException;
 
 class TenantHelper
 {
     public static function extractTenantIds(array $tenants): array
     {
-        if (empty($tenants)) {
-            throw new \Exception("Invalid format for tenants");
+        if ($tenants === []) {
+            throw new ConfigurationException('Invalid format for tenants');
         }
 
         if (is_string($tenants[0]) || is_numeric($tenants[0])) {
@@ -19,6 +23,6 @@ class TenantHelper
             return $tenants[0]['tenantIds'];
         }
 
-        throw new \Exception("Invalid format for tenants");
+        throw new ConfigurationException('Invalid format for tenants');
     }
 }
